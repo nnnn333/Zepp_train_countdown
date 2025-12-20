@@ -44,8 +44,8 @@ const NEXT_START_X =
     NEXT_PAD_UNIT_SEC) /
     2;
 const NEXT_ROW_Y = NEXT_BLOCK_Y + px(35);
-const NEXT_ROW_H = px(50);
-const NEXT_LABEL_Y = NEXT_BLOCK_Y + px(88);
+const NEXT_ROW_H = px(64);
+const NEXT_LABEL_Y = NEXT_BLOCK_Y + px(90);
 const NEXT_LABEL_H = px(36);
 
 const SECOND_MIN_W = px(100);
@@ -64,8 +64,8 @@ const SECOND_START_X =
     SECOND_PAD_UNIT_SEC) /
     2;
 const SECOND_ROW_Y = SECOND_BLOCK_Y + px(24);
-const SECOND_ROW_H = px(40);
-const SECOND_LABEL_Y = SECOND_BLOCK_Y + px(72);
+const SECOND_ROW_H = px(54);
+const SECOND_LABEL_Y = SECOND_BLOCK_Y + px(74);
 const SECOND_LABEL_H = px(32);
 
 const INNER_RADIUS = BLOCK_RADIUS - BLOCK_BORDER;

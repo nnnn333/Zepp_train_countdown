@@ -1,5 +1,5 @@
 ﻿import * as hmUI from "@zos/ui";
-import { log as Logger } from "@zos/utils";
+import { log as Logger, px } from "@zos/utils";
 import { openAssetsSync, readSync, closeSync, statAssetsSync } from "@zos/fs";
 import { createTimer, createSysTimer, stopTimer } from "@zos/timer";
 import { LAYOUT } from "zosLoader:./index.page.[pf].layout.js";
@@ -8,6 +8,11 @@ const logger = Logger.getLogger("train-countdown");
 const BORDER_GREEN = 0x2ecc71;
 const BORDER_RED = 0xe74c3c;
 const BORDER_IDLE = 0x3a3a3a;
+const COUNTDOWN_INNER_PADDING = px(14);
+const COUNTDOWN_GAP_MIN_UNIT = px(2);
+const COUNTDOWN_GAP_UNIT_SEC = px(8);
+const MIN_FONT_SIZE = px(20);
+const TEXT_BOUNDS_PAD = px(10);
 
 const STATIONS = [
   {
@@ -143,6 +148,19 @@ function formatClock(date) {
   const hh = date.getHours().toString().padStart(2, "0");
   const mm = date.getMinutes().toString().padStart(2, "0");
   return `${hh}:${mm}`;
+}
+
+function measureTextLayout(text, size) {
+  if (!text) return { width: 0, height: 0 };
+  try {
+    if (typeof hmUI.getTextLayout === "function") {
+      return hmUI.getTextLayout(text, { text_size: size });
+    }
+  } catch (e) {
+    logger.warn("getTextLayout failed, fallback to estimate", e);
+  }
+  const width = text.length * size * 0.6;
+  return { width, height: size };
 }
 
 function computeUpcoming(schedule, nowDate) {
@@ -398,6 +416,154 @@ Page({
       hmUI.prop.TEXT,
       showSeconds ? "秒" : ""
     );
+    this.layoutCountdown(target, {
+      minText,
+      secText,
+      showSeconds,
+    });
+  },
+
+  layoutCountdown(target, data) {
+    try {
+    const prefix = target === "next" ? "next" : "second";
+    const isNext = target === "next";
+    const frame = isNext ? LAYOUT.nextFrameInner : LAYOUT.secondFrameInner;
+    const rowLayout = isNext ? LAYOUT.nextCountdownMin : LAYOUT.secondCountdownMin;
+    const centerX = frame.x + frame.w / 2;
+    const availableWidth = frame.w - COUNTDOWN_INNER_PADDING * 2;
+    const baseSizes = {
+      min: isNext ? LAYOUT.nextCountdownMin.text_size : LAYOUT.secondCountdownMin.text_size,
+      minUnit: isNext
+        ? LAYOUT.nextCountdownMinUnit.text_size
+        : LAYOUT.secondCountdownMinUnit.text_size,
+      sec: isNext ? LAYOUT.nextCountdownSec.text_size : LAYOUT.secondCountdownSec.text_size,
+      secUnit: isNext
+        ? LAYOUT.nextCountdownSecUnit.text_size
+        : LAYOUT.secondCountdownSecUnit.text_size,
+    };
+
+    let minText = data.minText;
+    let secText = data.secText;
+    let minUnitText = minText === "--" ? "" : "分";
+    let secUnitText = data.showSeconds ? "秒" : "";
+
+    let showSeconds = data.showSeconds;
+    let sizes = { ...baseSizes };
+    let layouts = {
+      min: measureTextLayout(minText, sizes.min),
+      minUnit: measureTextLayout(minUnitText, sizes.minUnit),
+      sec: showSeconds ? measureTextLayout(secText, sizes.sec) : { width: 0, height: 0 },
+      secUnit: showSeconds ? measureTextLayout(secUnitText, sizes.secUnit) : { width: 0, height: 0 },
+    };
+
+    const calcTotal = () => {
+      let total =
+        layouts.min.width +
+        layouts.minUnit.width +
+        (minUnitText ? COUNTDOWN_GAP_MIN_UNIT : 0);
+      if (showSeconds) {
+        total +=
+          layouts.sec.width +
+          layouts.secUnit.width +
+          COUNTDOWN_GAP_UNIT_SEC;
+      }
+      return total;
+    };
+
+    let totalWidth = calcTotal();
+    if (showSeconds && totalWidth > availableWidth) {
+      showSeconds = false;
+      this.state.widgets[`${prefix}CountdownSec`].setProperty(hmUI.prop.TEXT, "");
+      this.state.widgets[`${prefix}CountdownSecUnit`].setProperty(
+        hmUI.prop.TEXT,
+        ""
+      );
+      layouts.sec = { width: 0, height: 0 };
+      layouts.secUnit = { width: 0, height: 0 };
+      totalWidth = calcTotal();
+    }
+
+    let shrinkAttempts = 0;
+    while (totalWidth > availableWidth && sizes.min > MIN_FONT_SIZE && shrinkAttempts < 6) {
+      shrinkAttempts += 1;
+      sizes = {
+        min: Math.max(sizes.min - px(2), MIN_FONT_SIZE),
+        minUnit: Math.max(sizes.minUnit - px(2), MIN_FONT_SIZE),
+        sec: Math.max(sizes.sec - px(2), MIN_FONT_SIZE),
+        secUnit: Math.max(sizes.secUnit - px(2), MIN_FONT_SIZE),
+      };
+      layouts = {
+        min: measureTextLayout(minText, sizes.min),
+        minUnit: measureTextLayout(minUnitText, sizes.minUnit),
+        sec: showSeconds ? measureTextLayout(secText, sizes.sec) : { width: 0, height: 0 },
+        secUnit: showSeconds ? measureTextLayout(secUnitText, sizes.secUnit) : { width: 0, height: 0 },
+      };
+      totalWidth = calcTotal();
+    }
+
+    if (totalWidth > availableWidth && minText.length > 3) {
+      minText = "999+";
+      minUnitText = "分";
+      layouts = {
+        min: measureTextLayout(minText, sizes.min),
+        minUnit: measureTextLayout(minUnitText, sizes.minUnit),
+        sec: showSeconds ? measureTextLayout(secText, sizes.sec) : { width: 0, height: 0 },
+        secUnit: showSeconds ? measureTextLayout(secUnitText, sizes.secUnit) : { width: 0, height: 0 },
+      };
+      totalWidth = calcTotal();
+    }
+
+    const startX = centerX - totalWidth / 2;
+    const rowY = rowLayout.y;
+    const rowH = rowLayout.h;
+
+    const applyBox = (key, layout, size, x) => {
+      const height = Math.ceil(layout.height || size);
+      const h = Math.max(rowH, height + TEXT_BOUNDS_PAD);
+      const y = rowY;
+      this.state.widgets[key].setProperty(hmUI.prop.TEXT_SIZE, size);
+      this.state.widgets[key].setProperty(hmUI.prop.X, Math.floor(x));
+      this.state.widgets[key].setProperty(hmUI.prop.Y, y);
+      this.state.widgets[key].setProperty(hmUI.prop.W, Math.ceil(layout.width) + TEXT_BOUNDS_PAD);
+      this.state.widgets[key].setProperty(hmUI.prop.H, h);
+    };
+
+    let cursorX = startX;
+    this.state.widgets[`${prefix}CountdownMin`].setProperty(hmUI.prop.TEXT, minText);
+    applyBox(`${prefix}CountdownMin`, layouts.min, sizes.min, cursorX);
+    cursorX += layouts.min.width;
+
+    if (minUnitText) {
+      cursorX += COUNTDOWN_GAP_MIN_UNIT;
+      applyBox(
+        `${prefix}CountdownMinUnit`,
+        layouts.minUnit,
+        sizes.minUnit,
+        cursorX
+      );
+      cursorX += layouts.minUnit.width;
+    } else {
+      this.state.widgets[`${prefix}CountdownMinUnit`].setProperty(hmUI.prop.W, 0);
+    }
+
+    if (showSeconds) {
+      cursorX += COUNTDOWN_GAP_UNIT_SEC;
+      this.state.widgets[`${prefix}CountdownSec`].setProperty(hmUI.prop.TEXT, secText);
+      applyBox(`${prefix}CountdownSec`, layouts.sec, sizes.sec, cursorX);
+      cursorX += layouts.sec.width;
+      applyBox(
+        `${prefix}CountdownSecUnit`,
+        layouts.secUnit,
+        sizes.secUnit,
+        cursorX
+      );
+    } else {
+      this.state.widgets[`${prefix}CountdownSec`].setProperty(hmUI.prop.W, 0);
+      this.state.widgets[`${prefix}CountdownSecUnit`].setProperty(hmUI.prop.W, 0);
+    }
+    } catch (e) {
+      logger.warn("layoutCountdown failed", e);
+    }
   },
 
   setBlockBorder(target, remainingSeconds) {
