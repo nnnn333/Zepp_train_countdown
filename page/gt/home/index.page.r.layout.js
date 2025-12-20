@@ -7,11 +7,11 @@ export const { width: DEVICE_WIDTH, height: DEVICE_HEIGHT } = getDeviceInfo();
 const COUNTDOWN_CENTER_X = DEVICE_WIDTH / 2;
 const COUNTDOWN_SHIFT_X = px(12);
 const NEXT_MIN_W = px(120);
-const NEXT_MIN_UNIT_W = px(24);
+const NEXT_MIN_UNIT_W = px(26);
 const NEXT_SEC_W = px(88);
-const NEXT_SEC_UNIT_W = px(52);
+const NEXT_SEC_UNIT_W = px(60);
 const NEXT_PAD_NUM_UNIT = 0;
-const NEXT_PAD_UNIT_SEC = 0;
+const NEXT_PAD_UNIT_SEC = px(-4);
 const NEXT_START_X =
   COUNTDOWN_CENTER_X -
   (NEXT_MIN_W +
@@ -22,11 +22,11 @@ const NEXT_START_X =
     2 -
   COUNTDOWN_SHIFT_X;
 const SECOND_MIN_W = px(88);
-const SECOND_MIN_UNIT_W = px(24);
+const SECOND_MIN_UNIT_W = px(20);
 const SECOND_SEC_W = px(72);
-const SECOND_SEC_UNIT_W = px(52);
+const SECOND_SEC_UNIT_W = px(48);
 const SECOND_PAD_NUM_UNIT = 0;
-const SECOND_PAD_UNIT_SEC = 0;
+const SECOND_PAD_UNIT_SEC = px(-4);
 const SECOND_START_X =
   COUNTDOWN_CENTER_X -
   (SECOND_MIN_W +
@@ -64,7 +64,7 @@ export const LAYOUT = {
   nextCountdownMinUnit: {
     text: "分",
     x: NEXT_START_X + NEXT_MIN_W + NEXT_PAD_NUM_UNIT,
-    y: px(204),
+    y: px(196),
     w: NEXT_MIN_UNIT_W,
     h: px(86),
     color: 0xffffff,
@@ -80,7 +80,7 @@ export const LAYOUT = {
       NEXT_MIN_UNIT_W +
       NEXT_PAD_NUM_UNIT +
       NEXT_PAD_UNIT_SEC,
-    y: px(204),
+    y: px(196),
     w: NEXT_SEC_W,
     h: px(86),
     color: 0xffffff,
@@ -97,7 +97,7 @@ export const LAYOUT = {
       NEXT_SEC_W +
       NEXT_PAD_NUM_UNIT +
       NEXT_PAD_UNIT_SEC,
-    y: px(204),
+    y: px(196),
     w: NEXT_SEC_UNIT_W,
     h: px(86),
     color: 0xffffff,
@@ -108,7 +108,7 @@ export const LAYOUT = {
   nextLabel: {
     text: "",
     x: px(24),
-    y: px(178),
+    y: px(168),
     w: DEVICE_WIDTH - px(48),
     h: px(48),
     color: 0xa0a0a0,
