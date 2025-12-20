@@ -5,6 +5,9 @@ import { createTimer, createSysTimer, stopTimer } from "@zos/timer";
 import { LAYOUT } from "zosLoader:./index.page.[pf].layout.js";
 
 const logger = Logger.getLogger("train-countdown");
+const BORDER_GREEN = 0x2ecc71;
+const BORDER_RED = 0xe74c3c;
+const BORDER_IDLE = 0x3a3a3a;
 
 const STATIONS = [
   {
@@ -128,12 +131,18 @@ function formatCountdown(seconds) {
   return { minutes, seconds: secs };
 }
 
-function formatLabel(prefix, entry) {
-  if (!entry) return `${prefix}：--:--`;
+function formatDeparture(entry) {
+  if (!entry) return "--:--";
   const hh = entry.hour.toString().padStart(2, "0");
   const mm = entry.minute.toString().padStart(2, "0");
   const labelPart = entry.label ? ` ${entry.label}` : "";
-  return `${prefix}：${hh}:${mm}発${labelPart}`;
+  return `${hh}:${mm}発${labelPart}`;
+}
+
+function formatClock(date) {
+  const hh = date.getHours().toString().padStart(2, "0");
+  const mm = date.getMinutes().toString().padStart(2, "0");
+  return `${hh}:${mm}`;
 }
 
 function computeUpcoming(schedule, nowDate) {
@@ -192,9 +201,24 @@ Page({
   },
 
   initWidgets() {
-    this.state.widgets.header = hmUI.createWidget(hmUI.widget.TEXT, {
-      ...LAYOUT.header,
+    this.state.widgets.currentTime = hmUI.createWidget(hmUI.widget.TEXT, {
+      ...LAYOUT.currentTime,
     });
+    this.state.widgets.direction = hmUI.createWidget(hmUI.widget.TEXT, {
+      ...LAYOUT.direction,
+    });
+    this.state.widgets.nextFrameOuter = hmUI.createWidget(
+      hmUI.widget.FILL_RECT,
+      {
+        ...LAYOUT.nextFrameOuter,
+      }
+    );
+    this.state.widgets.nextFrameInner = hmUI.createWidget(
+      hmUI.widget.FILL_RECT,
+      {
+        ...LAYOUT.nextFrameInner,
+      }
+    );
     this.state.widgets.nextCountdownMin = hmUI.createWidget(hmUI.widget.TEXT, {
       ...LAYOUT.nextCountdownMin,
     });
@@ -216,6 +240,18 @@ Page({
     this.state.widgets.nextLabel = hmUI.createWidget(hmUI.widget.TEXT, {
       ...LAYOUT.nextLabel,
     });
+    this.state.widgets.secondFrameOuter = hmUI.createWidget(
+      hmUI.widget.FILL_RECT,
+      {
+        ...LAYOUT.secondFrameOuter,
+      }
+    );
+    this.state.widgets.secondFrameInner = hmUI.createWidget(
+      hmUI.widget.FILL_RECT,
+      {
+        ...LAYOUT.secondFrameInner,
+      }
+    );
     this.state.widgets.secondCountdownMin = hmUI.createWidget(hmUI.widget.TEXT, {
       ...LAYOUT.secondCountdownMin,
     });
@@ -282,8 +318,11 @@ Page({
     const now = nowOverride || new Date();
     const { upcoming, nowSeconds } = computeUpcoming(schedule, now);
 
-    const headerText = station.name;
-    this.state.widgets.header.setProperty(hmUI.prop.TEXT, headerText);
+    this.state.widgets.currentTime.setProperty(
+      hmUI.prop.TEXT,
+      formatClock(now)
+    );
+    this.state.widgets.direction.setProperty(hmUI.prop.TEXT, station.name);
 
     const toggleText =
       STATIONS[(this.state.currentIndex + 1) % STATIONS.length].name;
@@ -293,38 +332,45 @@ Page({
       this.setCountdownText("next", null);
       this.state.widgets.nextLabel.setProperty(
         hmUI.prop.TEXT,
-        "次発：ダイヤなし"
+        "ダイヤなし"
       );
+      this.setBlockBorder("next", null);
       this.setCountdownText("second", null);
       this.state.widgets.secondLabel.setProperty(
         hmUI.prop.TEXT,
-        "次々発：ダイヤなし"
+        "ダイヤなし"
       );
+      this.setBlockBorder("second", null);
       return;
     }
 
     const first = upcoming[0];
-    const firstCountdown = formatCountdown(first.targetSec - nowSeconds);
+    const firstRemaining = first.targetSec - nowSeconds;
+    const firstCountdown = formatCountdown(firstRemaining);
     this.setCountdownText("next", firstCountdown);
     this.state.widgets.nextLabel.setProperty(
       hmUI.prop.TEXT,
-      formatLabel("次発", first.entry)
+      formatDeparture(first.entry)
     );
+    this.setBlockBorder("next", firstRemaining);
 
     if (upcoming.length > 1) {
       const second = upcoming[1];
-      const secondCountdown = formatCountdown(second.targetSec - nowSeconds);
+      const secondRemaining = second.targetSec - nowSeconds;
+      const secondCountdown = formatCountdown(secondRemaining);
       this.setCountdownText("second", secondCountdown);
       this.state.widgets.secondLabel.setProperty(
         hmUI.prop.TEXT,
-        formatLabel("次々発", second.entry)
+        formatDeparture(second.entry)
       );
+      this.setBlockBorder("second", secondRemaining);
     } else {
       this.setCountdownText("second", null);
       this.state.widgets.secondLabel.setProperty(
         hmUI.prop.TEXT,
-        "次々発：ダイヤなし"
+        "ダイヤなし"
       );
+      this.setBlockBorder("second", null);
     }
   },
 
@@ -334,6 +380,7 @@ Page({
       ? `${countdown.seconds.toString().padStart(2, "0")}`
       : "--";
     const showUnits = Boolean(countdown);
+    const showSeconds = Boolean(countdown) && target === "next";
     const prefix = target === "next" ? "next" : "second";
     this.state.widgets[`${prefix}CountdownMin`].setProperty(
       hmUI.prop.TEXT,
@@ -345,11 +392,20 @@ Page({
     );
     this.state.widgets[`${prefix}CountdownSec`].setProperty(
       hmUI.prop.TEXT,
-      secText
+      showSeconds ? secText : ""
     );
     this.state.widgets[`${prefix}CountdownSecUnit`].setProperty(
       hmUI.prop.TEXT,
-      showUnits ? "秒後" : ""
+      showSeconds ? "秒" : ""
     );
+  },
+
+  setBlockBorder(target, remainingSeconds) {
+    let color = BORDER_IDLE;
+    if (typeof remainingSeconds === "number") {
+      color = remainingSeconds >= 300 ? BORDER_GREEN : BORDER_RED;
+    }
+    const key = target === "next" ? "nextFrameOuter" : "secondFrameOuter";
+    this.state.widgets[key].setProperty(hmUI.prop.COLOR, color);
   },
 });
