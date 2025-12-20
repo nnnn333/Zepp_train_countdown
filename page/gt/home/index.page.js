@@ -1,7 +1,7 @@
 ﻿import * as hmUI from "@zos/ui";
 import { log as Logger } from "@zos/utils";
 import { openAssetsSync, readSync, closeSync, statAssetsSync } from "@zos/fs";
-import { createSysTimer, stopTimer } from "@zos/timer";
+import { createTimer, createSysTimer, stopTimer } from "@zos/timer";
 import { LAYOUT } from "zosLoader:./index.page.[pf].layout.js";
 
 const logger = Logger.getLogger("train-countdown");
@@ -168,6 +168,7 @@ Page({
     schedules: {},
     timerId: null,
     widgets: {},
+    lastTickSec: null,
   },
 
   onInit() {
@@ -256,12 +257,21 @@ Page({
 
   startTimer() {
     if (this.state.timerId !== null) return;
-    this.state.timerId = createSysTimer(true, 1000, () => {
-      this.updateView();
-    });
+    const tick = () => {
+      const now = new Date();
+      const nowSec = Math.floor(now.getTime() / 1000);
+      if (this.state.lastTickSec === nowSec) return;
+      this.state.lastTickSec = nowSec;
+      this.updateView(now);
+    };
+    if (typeof createTimer === "function") {
+      this.state.timerId = createTimer(0, 500, tick);
+      return;
+    }
+    this.state.timerId = createSysTimer(true, 500, tick);
   },
 
-  updateView() {
+  updateView(nowOverride) {
     const station = STATIONS[this.state.currentIndex];
     const schedule = this.state.schedules[station.id];
     if (!schedule) {
@@ -269,7 +279,7 @@ Page({
       return;
     }
 
-    const now = new Date();
+    const now = nowOverride || new Date();
     const { upcoming, nowSeconds } = computeUpcoming(schedule, now);
 
     const headerText = station.name;

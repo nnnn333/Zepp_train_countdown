@@ -6,7 +6,7 @@ export const { width: DEVICE_WIDTH, height: DEVICE_HEIGHT } = getDeviceInfo();
 
 const COUNTDOWN_CENTER_X = DEVICE_WIDTH / 2;
 const COUNTDOWN_SHIFT_X = px(12);
-const NEXT_MIN_W = px(88);
+const NEXT_MIN_W = px(120);
 const NEXT_MIN_UNIT_W = px(24);
 const NEXT_SEC_W = px(88);
 const NEXT_SEC_UNIT_W = px(52);
@@ -21,7 +21,7 @@ const NEXT_START_X =
     (NEXT_PAD_NUM_UNIT + NEXT_PAD_UNIT_SEC)) /
     2 -
   COUNTDOWN_SHIFT_X;
-const SECOND_MIN_W = px(72);
+const SECOND_MIN_W = px(88);
 const SECOND_MIN_UNIT_W = px(24);
 const SECOND_SEC_W = px(72);
 const SECOND_SEC_UNIT_W = px(52);
