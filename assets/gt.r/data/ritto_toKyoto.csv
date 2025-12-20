@@ -1,0 +1,13 @@
+﻿day_type,hour,minute,label
+weekday,6,10,新快速
+weekday,6,28,普通
+weekday,6,50,普通
+weekday,7,08,新快速
+weekday,7,25,普通
+weekday,7,43,普通
+holiday,6,18,新快速
+holiday,6,42,普通
+holiday,7,02,普通
+holiday,7,28,新快速
+holiday,7,52,普通
+holiday,8,18,普通

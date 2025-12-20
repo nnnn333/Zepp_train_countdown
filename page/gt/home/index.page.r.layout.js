@@ -1,0 +1,76 @@
+﻿import * as hmUI from "@zos/ui";
+import { getDeviceInfo } from "@zos/device";
+import { px } from "@zos/utils";
+
+export const { width: DEVICE_WIDTH, height: DEVICE_HEIGHT } = getDeviceInfo();
+
+export const LAYOUT = {
+  header: {
+    text: "",
+    x: px(24),
+    y: px(36),
+    w: DEVICE_WIDTH - px(48),
+    h: px(70),
+    color: 0xffffff,
+    text_size: px(30),
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
+    text_style: hmUI.text_style.WRAP,
+  },
+  nextCountdown: {
+    text: "--:--",
+    x: px(24),
+    y: px(120),
+    w: DEVICE_WIDTH - px(48),
+    h: px(86),
+    color: 0xffffff,
+    text_size: px(54),
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
+  },
+  nextLabel: {
+    text: "",
+    x: px(24),
+    y: px(210),
+    w: DEVICE_WIDTH - px(48),
+    h: px(40),
+    color: 0xa0a0a0,
+    text_size: px(26),
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
+  },
+  secondCountdown: {
+    text: "--:--",
+    x: px(24),
+    y: px(270),
+    w: DEVICE_WIDTH - px(48),
+    h: px(70),
+    color: 0xffffff,
+    text_size: px(40),
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
+  },
+  secondLabel: {
+    text: "",
+    x: px(24),
+    y: px(338),
+    w: DEVICE_WIDTH - px(48),
+    h: px(36),
+    color: 0xa0a0a0,
+    text_size: px(24),
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
+  },
+  toggleButton: {
+    x: px(24),
+    y: DEVICE_HEIGHT - px(120),
+    w: DEVICE_WIDTH - px(48),
+    h: px(72),
+    text_size: px(24),
+    radius: px(12),
+    normal_color: 0x2c2c2c,
+    press_color: 0x3a3a3a,
+    color: 0xffffff,
+    text: "",
+  },
+};
