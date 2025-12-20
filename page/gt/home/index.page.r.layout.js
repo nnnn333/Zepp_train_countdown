@@ -17,7 +17,7 @@ const DIRECTION_H = px(42);
 const DIRECTION_SIZE = px(22);
 
 const BLOCK_RADIUS = px(16);
-const BLOCK_BORDER = px(3);
+const BLOCK_BORDER = px(4);
 const BLOCK_GAP = px(16);
 
 const NEXT_BLOCK_Y = px(132);
@@ -198,7 +198,7 @@ export const LAYOUT = {
     y: SECOND_ROW_Y,
     w: SECOND_MIN_W,
     h: SECOND_ROW_H,
-    color: 0xffffff,
+    color: 0xd0d0d0,
     text_size: px(40),
     align_h: hmUI.align.RIGHT,
     align_v: hmUI.align.BOTTOM,
@@ -209,7 +209,7 @@ export const LAYOUT = {
     y: SECOND_ROW_Y,
     w: SECOND_MIN_UNIT_W,
     h: SECOND_ROW_H,
-    color: 0xffffff,
+    color: 0xd0d0d0,
     text_size: px(20),
     align_h: hmUI.align.LEFT,
     align_v: hmUI.align.BOTTOM,
@@ -225,7 +225,7 @@ export const LAYOUT = {
     y: SECOND_ROW_Y,
     w: SECOND_SEC_W,
     h: SECOND_ROW_H,
-    color: 0xffffff,
+    color: 0xd0d0d0,
     text_size: px(32),
     align_h: hmUI.align.RIGHT,
     align_v: hmUI.align.BOTTOM,
@@ -242,7 +242,7 @@ export const LAYOUT = {
     y: SECOND_ROW_Y,
     w: SECOND_SEC_UNIT_W,
     h: SECOND_ROW_H,
-    color: 0xffffff,
+    color: 0xd0d0d0,
     text_size: px(18),
     align_h: hmUI.align.LEFT,
     align_v: hmUI.align.BOTTOM,
@@ -253,7 +253,7 @@ export const LAYOUT = {
     y: SECOND_LABEL_Y,
     w: CONTENT_WIDTH,
     h: SECOND_LABEL_H,
-    color: 0xb0b0b0,
+    color: 0x9a9a9a,
     text_size: px(20),
     align_h: hmUI.align.CENTER_H,
     align_v: hmUI.align.CENTER_V,

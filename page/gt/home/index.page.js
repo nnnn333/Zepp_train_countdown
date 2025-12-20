@@ -8,21 +8,25 @@ const logger = Logger.getLogger("train-countdown");
 const BORDER_GREEN = 0x2ecc71;
 const BORDER_RED = 0xe74c3c;
 const BORDER_IDLE = 0x3a3a3a;
-const COUNTDOWN_INNER_PADDING = px(14);
+const BORDER_GREEN_SUB = 0x1f8a4c;
+const BORDER_RED_SUB = 0x9e3c2f;
+const BORDER_IDLE_SUB = 0x2a2a2a;
+const COUNTDOWN_INNER_PADDING = px(8);
 const COUNTDOWN_GAP_MIN_UNIT = px(2);
-const COUNTDOWN_GAP_UNIT_SEC = px(8);
+const COUNTDOWN_GAP_UNIT_SEC = px(6);
 const MIN_FONT_SIZE = px(20);
-const TEXT_BOUNDS_PAD = px(10);
+const TEXT_BOUNDS_PAD = px(16);
+const TEXT_OVERHANG_PAD = px(8);
 
 const STATIONS = [
   {
     id: "seta_toMaibara",
-    name: "瀬田 → 米原方面",
+    name: "瀬田駅  米原方面",
     file: "data/seta_toMaibara.csv",
   },
   {
     id: "ritto_toKyoto",
-    name: "栗東 → 京都方面",
+    name: "栗東駅  京都方面",
     file: "data/ritto_toKyoto.csv",
   },
 ];
@@ -172,7 +176,7 @@ function computeUpcoming(schedule, nowDate) {
 
   todayList.forEach((entry) => {
     if (entry.sec >= nowSeconds && upcoming.length < 2) {
-      upcoming.push({ entry, targetSec: entry.sec });
+      upcoming.push({ entry, targetSec: entry.sec, isNextDay: false });
     }
   });
 
@@ -182,7 +186,11 @@ function computeUpcoming(schedule, nowDate) {
     const nextList = schedule[nextType] || [];
     for (let i = 0; i < nextList.length && upcoming.length < 2; i += 1) {
       const entry = nextList[i];
-      upcoming.push({ entry, targetSec: entry.sec + SECOND_PER_DAY });
+      upcoming.push({
+        entry,
+        targetSec: entry.sec + SECOND_PER_DAY,
+        isNextDay: true,
+      });
     }
   }
 
@@ -365,7 +373,9 @@ Page({
     const first = upcoming[0];
     const firstRemaining = first.targetSec - nowSeconds;
     const firstCountdown = formatCountdown(firstRemaining);
-    this.setCountdownText("next", firstCountdown);
+    this.setCountdownText("next", firstCountdown, {
+      isNextDay: Boolean(first.isNextDay),
+    });
     this.state.widgets.nextLabel.setProperty(
       hmUI.prop.TEXT,
       formatDeparture(first.entry)
@@ -376,7 +386,9 @@ Page({
       const second = upcoming[1];
       const secondRemaining = second.targetSec - nowSeconds;
       const secondCountdown = formatCountdown(secondRemaining);
-      this.setCountdownText("second", secondCountdown);
+      this.setCountdownText("second", secondCountdown, {
+        isNextDay: Boolean(second.isNextDay),
+      });
       this.state.widgets.secondLabel.setProperty(
         hmUI.prop.TEXT,
         formatDeparture(second.entry)
@@ -392,13 +404,18 @@ Page({
     }
   },
 
-  setCountdownText(target, countdown) {
-    const minText = countdown ? `${countdown.minutes}` : "--";
+  setCountdownText(target, countdown, options = {}) {
+    const showNextDay = Boolean(options.isNextDay);
+    const minText = showNextDay
+      ? "翌日"
+      : countdown
+        ? `${countdown.minutes}`
+        : "--";
     const secText = countdown
       ? `${countdown.seconds.toString().padStart(2, "0")}`
       : "--";
-    const showUnits = Boolean(countdown);
-    const showSeconds = Boolean(countdown) && target === "next";
+    const showUnits = Boolean(countdown) && !showNextDay;
+    const showSeconds = Boolean(countdown) && target === "next" && !showNextDay;
     const prefix = target === "next" ? "next" : "second";
     this.state.widgets[`${prefix}CountdownMin`].setProperty(
       hmUI.prop.TEXT,
@@ -456,15 +473,19 @@ Page({
       secUnit: showSeconds ? measureTextLayout(secUnitText, sizes.secUnit) : { width: 0, height: 0 },
     };
 
+    const segWidth = (layout) =>
+      layout.width > 0
+        ? Math.ceil(layout.width) + TEXT_BOUNDS_PAD + TEXT_OVERHANG_PAD
+        : 0;
     const calcTotal = () => {
       let total =
-        layouts.min.width +
-        layouts.minUnit.width +
+        segWidth(layouts.min) +
+        segWidth(layouts.minUnit) +
         (minUnitText ? COUNTDOWN_GAP_MIN_UNIT : 0);
       if (showSeconds) {
         total +=
-          layouts.sec.width +
-          layouts.secUnit.width +
+          segWidth(layouts.sec) +
+          segWidth(layouts.secUnit) +
           COUNTDOWN_GAP_UNIT_SEC;
       }
       return total;
@@ -524,14 +545,14 @@ Page({
       this.state.widgets[key].setProperty(hmUI.prop.TEXT_SIZE, size);
       this.state.widgets[key].setProperty(hmUI.prop.X, Math.floor(x));
       this.state.widgets[key].setProperty(hmUI.prop.Y, y);
-      this.state.widgets[key].setProperty(hmUI.prop.W, Math.ceil(layout.width) + TEXT_BOUNDS_PAD);
+      this.state.widgets[key].setProperty(hmUI.prop.W, segWidth(layout));
       this.state.widgets[key].setProperty(hmUI.prop.H, h);
     };
 
     let cursorX = startX;
     this.state.widgets[`${prefix}CountdownMin`].setProperty(hmUI.prop.TEXT, minText);
     applyBox(`${prefix}CountdownMin`, layouts.min, sizes.min, cursorX);
-    cursorX += layouts.min.width;
+    cursorX += segWidth(layouts.min);
 
     if (minUnitText) {
       cursorX += COUNTDOWN_GAP_MIN_UNIT;
@@ -541,7 +562,7 @@ Page({
         sizes.minUnit,
         cursorX
       );
-      cursorX += layouts.minUnit.width;
+      cursorX += segWidth(layouts.minUnit);
     } else {
       this.state.widgets[`${prefix}CountdownMinUnit`].setProperty(hmUI.prop.W, 0);
     }
@@ -550,7 +571,7 @@ Page({
       cursorX += COUNTDOWN_GAP_UNIT_SEC;
       this.state.widgets[`${prefix}CountdownSec`].setProperty(hmUI.prop.TEXT, secText);
       applyBox(`${prefix}CountdownSec`, layouts.sec, sizes.sec, cursorX);
-      cursorX += layouts.sec.width;
+      cursorX += segWidth(layouts.sec);
       applyBox(
         `${prefix}CountdownSecUnit`,
         layouts.secUnit,
@@ -567,9 +588,14 @@ Page({
   },
 
   setBlockBorder(target, remainingSeconds) {
-    let color = BORDER_IDLE;
+    const isSecond = target !== "next";
+    let color = isSecond ? BORDER_IDLE_SUB : BORDER_IDLE;
     if (typeof remainingSeconds === "number") {
-      color = remainingSeconds >= 300 ? BORDER_GREEN : BORDER_RED;
+      if (remainingSeconds >= 300) {
+        color = isSecond ? BORDER_GREEN_SUB : BORDER_GREEN;
+      } else {
+        color = isSecond ? BORDER_RED_SUB : BORDER_RED;
+      }
     }
     const key = target === "next" ? "nextFrameOuter" : "secondFrameOuter";
     this.state.widgets[key].setProperty(hmUI.prop.COLOR, color);
