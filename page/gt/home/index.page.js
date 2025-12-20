@@ -1,4 +1,4 @@
-import * as hmUI from "@zos/ui";
+﻿import * as hmUI from "@zos/ui";
 import { log as Logger } from "@zos/utils";
 import { openAssetsSync, readSync, closeSync, statAssetsSync } from "@zos/fs";
 import { createSysTimer, stopTimer } from "@zos/timer";
@@ -29,11 +29,67 @@ function readAssetText(path) {
     const buffer = new ArrayBuffer(stat.size);
     readSync({ fd, buffer });
     closeSync(fd);
-    return String.fromCharCode(...new Uint8Array(buffer));
+    const bytes = new Uint8Array(buffer);
+    if (typeof TextDecoder === "function") {
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+    return decodeUtf8(bytes);
   } catch (e) {
     logger.error(`readAssetText failed for ${path}`, e);
     return "";
   }
+}
+
+function decodeUtf8(bytes) {
+  let result = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    const byte1 = bytes[i];
+    if (byte1 <= 0x7f) {
+      result += String.fromCharCode(byte1);
+      continue;
+    }
+    if ((byte1 & 0xe0) === 0xc0) {
+      const byte2 = bytes[i + 1];
+      if (byte2 === undefined) break;
+      const codePoint = ((byte1 & 0x1f) << 6) | (byte2 & 0x3f);
+      result += String.fromCharCode(codePoint);
+      i += 1;
+      continue;
+    }
+    if ((byte1 & 0xf0) === 0xe0) {
+      const byte2 = bytes[i + 1];
+      const byte3 = bytes[i + 2];
+      if (byte2 === undefined || byte3 === undefined) break;
+      const codePoint =
+        ((byte1 & 0x0f) << 12) |
+        ((byte2 & 0x3f) << 6) |
+        (byte3 & 0x3f);
+      result += String.fromCharCode(codePoint);
+      i += 2;
+      continue;
+    }
+    if ((byte1 & 0xf8) === 0xf0) {
+      const byte2 = bytes[i + 1];
+      const byte3 = bytes[i + 2];
+      const byte4 = bytes[i + 3];
+      if (byte2 === undefined || byte3 === undefined || byte4 === undefined) {
+        break;
+      }
+      let codePoint =
+        ((byte1 & 0x07) << 18) |
+        ((byte2 & 0x3f) << 12) |
+        ((byte3 & 0x3f) << 6) |
+        (byte4 & 0x3f);
+      codePoint -= 0x10000;
+      result += String.fromCharCode(
+        0xd800 + (codePoint >> 10),
+        0xdc00 + (codePoint & 0x3ff)
+      );
+      i += 3;
+      continue;
+    }
+  }
+  return result;
 }
 
 function parseSchedule(csvText) {
@@ -69,15 +125,15 @@ function formatCountdown(seconds) {
   const total = Math.max(0, Math.floor(seconds));
   const minutes = Math.floor(total / 60);
   const secs = total % 60;
-  return `${minutes}:${secs.toString().padStart(2, "0")}`;
+  return { minutes, seconds: secs };
 }
 
 function formatLabel(prefix, entry) {
-  if (!entry) return `${prefix}: --:--`;
+  if (!entry) return `${prefix}：--:--`;
   const hh = entry.hour.toString().padStart(2, "0");
   const mm = entry.minute.toString().padStart(2, "0");
   const labelPart = entry.label ? ` ${entry.label}` : "";
-  return `${prefix}: ${hh}:${mm}${labelPart}`;
+  return `${prefix}：${hh}:${mm}発${labelPart}`;
 }
 
 function computeUpcoming(schedule, nowDate) {
@@ -138,15 +194,45 @@ Page({
     this.state.widgets.header = hmUI.createWidget(hmUI.widget.TEXT, {
       ...LAYOUT.header,
     });
-    this.state.widgets.nextCountdown = hmUI.createWidget(hmUI.widget.TEXT, {
-      ...LAYOUT.nextCountdown,
+    this.state.widgets.nextCountdownMin = hmUI.createWidget(hmUI.widget.TEXT, {
+      ...LAYOUT.nextCountdownMin,
     });
+    this.state.widgets.nextCountdownMinUnit = hmUI.createWidget(
+      hmUI.widget.TEXT,
+      {
+        ...LAYOUT.nextCountdownMinUnit,
+      }
+    );
+    this.state.widgets.nextCountdownSec = hmUI.createWidget(hmUI.widget.TEXT, {
+      ...LAYOUT.nextCountdownSec,
+    });
+    this.state.widgets.nextCountdownSecUnit = hmUI.createWidget(
+      hmUI.widget.TEXT,
+      {
+        ...LAYOUT.nextCountdownSecUnit,
+      }
+    );
     this.state.widgets.nextLabel = hmUI.createWidget(hmUI.widget.TEXT, {
       ...LAYOUT.nextLabel,
     });
-    this.state.widgets.secondCountdown = hmUI.createWidget(hmUI.widget.TEXT, {
-      ...LAYOUT.secondCountdown,
+    this.state.widgets.secondCountdownMin = hmUI.createWidget(hmUI.widget.TEXT, {
+      ...LAYOUT.secondCountdownMin,
     });
+    this.state.widgets.secondCountdownMinUnit = hmUI.createWidget(
+      hmUI.widget.TEXT,
+      {
+        ...LAYOUT.secondCountdownMinUnit,
+      }
+    );
+    this.state.widgets.secondCountdownSec = hmUI.createWidget(hmUI.widget.TEXT, {
+      ...LAYOUT.secondCountdownSec,
+    });
+    this.state.widgets.secondCountdownSecUnit = hmUI.createWidget(
+      hmUI.widget.TEXT,
+      {
+        ...LAYOUT.secondCountdownSecUnit,
+      }
+    );
     this.state.widgets.secondLabel = hmUI.createWidget(hmUI.widget.TEXT, {
       ...LAYOUT.secondLabel,
     });
@@ -194,25 +280,22 @@ Page({
     this.state.widgets.toggleButton.setProperty(hmUI.prop.TEXT, toggleText);
 
     if (upcoming.length === 0) {
-      this.state.widgets.nextCountdown.setProperty(hmUI.prop.TEXT, "--:--");
+      this.setCountdownText("next", null);
       this.state.widgets.nextLabel.setProperty(
         hmUI.prop.TEXT,
-        "次発: ダイヤなし"
+        "次発：ダイヤなし"
       );
-      this.state.widgets.secondCountdown.setProperty(hmUI.prop.TEXT, "--:--");
+      this.setCountdownText("second", null);
       this.state.widgets.secondLabel.setProperty(
         hmUI.prop.TEXT,
-        "次々発: ダイヤなし"
+        "次々発：ダイヤなし"
       );
       return;
     }
 
     const first = upcoming[0];
     const firstCountdown = formatCountdown(first.targetSec - nowSeconds);
-    this.state.widgets.nextCountdown.setProperty(
-      hmUI.prop.TEXT,
-      firstCountdown
-    );
+    this.setCountdownText("next", firstCountdown);
     this.state.widgets.nextLabel.setProperty(
       hmUI.prop.TEXT,
       formatLabel("次発", first.entry)
@@ -221,23 +304,42 @@ Page({
     if (upcoming.length > 1) {
       const second = upcoming[1];
       const secondCountdown = formatCountdown(second.targetSec - nowSeconds);
-      this.state.widgets.secondCountdown.setProperty(
-        hmUI.prop.TEXT,
-        secondCountdown
-      );
+      this.setCountdownText("second", secondCountdown);
       this.state.widgets.secondLabel.setProperty(
         hmUI.prop.TEXT,
         formatLabel("次々発", second.entry)
       );
     } else {
-      this.state.widgets.secondCountdown.setProperty(
-        hmUI.prop.TEXT,
-        "--:--"
-      );
+      this.setCountdownText("second", null);
       this.state.widgets.secondLabel.setProperty(
         hmUI.prop.TEXT,
-        "次々発: ダイヤなし"
+        "次々発：ダイヤなし"
       );
     }
+  },
+
+  setCountdownText(target, countdown) {
+    const minText = countdown ? `${countdown.minutes}` : "--";
+    const secText = countdown
+      ? `${countdown.seconds.toString().padStart(2, "0")}`
+      : "--";
+    const showUnits = Boolean(countdown);
+    const prefix = target === "next" ? "next" : "second";
+    this.state.widgets[`${prefix}CountdownMin`].setProperty(
+      hmUI.prop.TEXT,
+      minText
+    );
+    this.state.widgets[`${prefix}CountdownMinUnit`].setProperty(
+      hmUI.prop.TEXT,
+      showUnits ? "分" : ""
+    );
+    this.state.widgets[`${prefix}CountdownSec`].setProperty(
+      hmUI.prop.TEXT,
+      secText
+    );
+    this.state.widgets[`${prefix}CountdownSecUnit`].setProperty(
+      hmUI.prop.TEXT,
+      showUnits ? "秒後" : ""
+    );
   },
 });
