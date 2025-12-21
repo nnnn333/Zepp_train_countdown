@@ -12,63 +12,32 @@ const TOP_TIME_H = px(24);
 const TOP_TIME_SIZE = px(20);
 const TOP_TIME_COLOR = 0x9a9a9a;
 
-const DIRECTION_Y = px(84);
+const DIRECTION_Y = px(92);
 const DIRECTION_H = px(42);
 const DIRECTION_SIZE = px(22);
 
-const BLOCK_RADIUS = px(16);
-const BLOCK_BORDER = px(4);
-const BLOCK_GAP = px(16);
+const CARD_RADIUS = px(16);
 
-const NEXT_BLOCK_Y = px(132);
-const NEXT_BLOCK_H = px(128);
+const CARD_Y = DIRECTION_Y + DIRECTION_H + px(16);
+const CARD_H = px(220);
 
-const SECOND_BLOCK_Y = NEXT_BLOCK_Y + NEXT_BLOCK_H + BLOCK_GAP;
-const SECOND_BLOCK_H = px(104);
+const ALERT_BAR_H = px(6);
 
-const COUNTDOWN_CENTER_X = DEVICE_WIDTH / 2;
-
-const NEXT_MIN_W = px(120);
-const NEXT_MIN_UNIT_W = px(26);
-const NEXT_SEC_W = px(88);
-const NEXT_SEC_UNIT_W = px(48);
-const NEXT_PAD_NUM_UNIT = px(2);
-const NEXT_PAD_UNIT_SEC = px(6);
-const NEXT_START_X =
-  COUNTDOWN_CENTER_X -
-  (NEXT_MIN_W +
-    NEXT_MIN_UNIT_W +
-    NEXT_SEC_W +
-    NEXT_SEC_UNIT_W +
-    NEXT_PAD_NUM_UNIT +
-    NEXT_PAD_UNIT_SEC) /
-    2;
-const NEXT_ROW_Y = NEXT_BLOCK_Y + px(35);
 const NEXT_ROW_H = px(64);
-const NEXT_LABEL_Y = NEXT_BLOCK_Y + px(90);
-const NEXT_LABEL_H = px(36);
+const NEXT_ROW_Y = CARD_Y + Math.floor((CARD_H - NEXT_ROW_H) / 2);
+const NEXT_LABEL_Y = CARD_Y + px(12);
+const NEXT_LABEL_H = px(32);
 
-const SECOND_MIN_W = px(100);
-const SECOND_MIN_UNIT_W = px(24);
-const SECOND_SEC_W = 0;
-const SECOND_SEC_UNIT_W = 0;
-const SECOND_PAD_NUM_UNIT = px(2);
-const SECOND_PAD_UNIT_SEC = 0;
-const SECOND_START_X =
-  COUNTDOWN_CENTER_X -
-  (SECOND_MIN_W +
-    SECOND_MIN_UNIT_W +
-    SECOND_SEC_W +
-    SECOND_SEC_UNIT_W +
-    SECOND_PAD_NUM_UNIT +
-    SECOND_PAD_UNIT_SEC) /
-    2;
-const SECOND_ROW_Y = SECOND_BLOCK_Y + px(24);
-const SECOND_ROW_H = px(54);
-const SECOND_LABEL_Y = SECOND_BLOCK_Y + px(74);
-const SECOND_LABEL_H = px(32);
+const SECOND_BLOCK_W = Math.floor(CONTENT_WIDTH * 0.28);
+const SECOND_BLOCK_H = px(64);
+const SECOND_BLOCK_X =
+  SCREEN_PADDING_X + CONTENT_WIDTH - SECOND_BLOCK_W - px(12);
+const SECOND_BLOCK_Y = CARD_Y + CARD_H - SECOND_BLOCK_H - px(12);
 
-const INNER_RADIUS = BLOCK_RADIUS - BLOCK_BORDER;
+const SECOND_ROW_Y = SECOND_BLOCK_Y + px(6);
+const SECOND_ROW_H = px(20);
+const SECOND_LABEL_Y = SECOND_BLOCK_Y + px(16);
+const SECOND_LABEL_H = px(44);
 
 export const LAYOUT = {
   currentTime: {
@@ -79,7 +48,18 @@ export const LAYOUT = {
     h: TOP_TIME_H,
     color: TOP_TIME_COLOR,
     text_size: TOP_TIME_SIZE,
-    align_h: hmUI.align.CENTER_H,
+    align_h: hmUI.align.RIGHT,
+    align_v: hmUI.align.CENTER_V,
+  },
+  appName: {
+    text: "Train",
+    x: SCREEN_PADDING_X,
+    y: TOP_TIME_Y,
+    w: CONTENT_WIDTH,
+    h: TOP_TIME_H,
+    color: TOP_TIME_COLOR,
+    text_size: TOP_TIME_SIZE,
+    align_h: hmUI.align.LEFT,
     align_v: hmUI.align.CENTER_V,
   },
   direction: {
@@ -96,167 +76,162 @@ export const LAYOUT = {
   },
   nextFrameOuter: {
     x: SCREEN_PADDING_X,
-    y: NEXT_BLOCK_Y,
+    y: CARD_Y,
     w: CONTENT_WIDTH,
-    h: NEXT_BLOCK_H,
-    color: 0x2ecc71,
-    radius: BLOCK_RADIUS,
+    h: CARD_H,
+    color: 0x000000,
+    radius: CARD_RADIUS,
   },
   nextFrameInner: {
-    x: SCREEN_PADDING_X + BLOCK_BORDER,
-    y: NEXT_BLOCK_Y + BLOCK_BORDER,
-    w: CONTENT_WIDTH - BLOCK_BORDER * 2,
-    h: NEXT_BLOCK_H - BLOCK_BORDER * 2,
+    x: SCREEN_PADDING_X,
+    y: CARD_Y,
+    w: CONTENT_WIDTH,
+    h: CARD_H,
     color: 0x000000,
-    radius: INNER_RADIUS,
+    radius: CARD_RADIUS,
+  },
+  nextAlertBarTop: {
+    x: SCREEN_PADDING_X,
+    y: CARD_Y,
+    w: CONTENT_WIDTH,
+    h: ALERT_BAR_H,
+    color: 0x3a3a3a,
+    radius: 0,
+  },
+  nextAlertBarBottom: {
+    x: SCREEN_PADDING_X,
+    y: CARD_Y + CARD_H - ALERT_BAR_H,
+    w: CONTENT_WIDTH,
+    h: ALERT_BAR_H,
+    color: 0x3a3a3a,
+    radius: 0,
   },
   nextCountdownMin: {
     text: "--",
-    x: NEXT_START_X,
+    x: SCREEN_PADDING_X,
     y: NEXT_ROW_Y,
-    w: NEXT_MIN_W,
+    w: CONTENT_WIDTH,
     h: NEXT_ROW_H,
     color: 0xffffff,
     text_size: px(56),
-    align_h: hmUI.align.RIGHT,
-    align_v: hmUI.align.BOTTOM,
-  },
-  nextCountdownMinUnit: {
-    text: "分",
-    x: NEXT_START_X + NEXT_MIN_W + NEXT_PAD_NUM_UNIT,
-    y: NEXT_ROW_Y,
-    w: NEXT_MIN_UNIT_W,
-    h: NEXT_ROW_H,
-    color: 0xffffff,
-    text_size: px(28),
-    align_h: hmUI.align.LEFT,
-    align_v: hmUI.align.BOTTOM,
-  },
-  nextCountdownSec: {
-    text: "--",
-    x:
-      NEXT_START_X +
-      NEXT_MIN_W +
-      NEXT_MIN_UNIT_W +
-      NEXT_PAD_NUM_UNIT +
-      NEXT_PAD_UNIT_SEC,
-    y: NEXT_ROW_Y,
-    w: NEXT_SEC_W,
-    h: NEXT_ROW_H,
-    color: 0xffffff,
-    text_size: px(40),
-    align_h: hmUI.align.RIGHT,
-    align_v: hmUI.align.BOTTOM,
-  },
-  nextCountdownSecUnit: {
-    text: "秒",
-    x:
-      NEXT_START_X +
-      NEXT_MIN_W +
-      NEXT_MIN_UNIT_W +
-      NEXT_SEC_W +
-      NEXT_PAD_NUM_UNIT +
-      NEXT_PAD_UNIT_SEC,
-    y: NEXT_ROW_Y,
-    w: NEXT_SEC_UNIT_W,
-    h: NEXT_ROW_H,
-    color: 0xffffff,
-    text_size: px(24),
-    align_h: hmUI.align.LEFT,
-    align_v: hmUI.align.BOTTOM,
-  },
-  nextLabel: {
-    text: "",
-    x: SCREEN_PADDING_X,
-    y: NEXT_LABEL_Y,
-    w: CONTENT_WIDTH,
-    h: NEXT_LABEL_H,
-    color: 0xc0c0c0,
-    text_size: px(22),
     align_h: hmUI.align.CENTER_H,
     align_v: hmUI.align.CENTER_V,
   },
-  secondFrameOuter: {
+  nextCountdownMinUnit: {
+    text: "•ª",
     x: SCREEN_PADDING_X,
-    y: SECOND_BLOCK_Y,
+    y: NEXT_ROW_Y,
     w: CONTENT_WIDTH,
+    h: NEXT_ROW_H,
+    color: 0xffffff,
+    text_size: px(28),
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
+  },
+  nextCountdownSec: {
+    text: "--",
+    x: SCREEN_PADDING_X,
+    y: NEXT_ROW_Y,
+    w: CONTENT_WIDTH,
+    h: NEXT_ROW_H,
+    color: 0xffffff,
+    text_size: px(40),
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
+  },
+  nextCountdownSecUnit: {
+    text: "•b",
+    x: SCREEN_PADDING_X,
+    y: NEXT_ROW_Y,
+    w: CONTENT_WIDTH,
+    h: NEXT_ROW_H,
+    color: 0xffffff,
+    text_size: px(24),
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
+  },
+  nextLabel: {
+    text: "",
+    x: SCREEN_PADDING_X + px(12),
+    y: NEXT_LABEL_Y,
+    w: CONTENT_WIDTH - px(24),
+    h: NEXT_LABEL_H,
+    color: 0xc0c0c0,
+    text_size: px(22),
+    align_h: hmUI.align.LEFT,
+    align_v: hmUI.align.CENTER_V,
+  },
+  secondFrameOuter: {
+    x: SECOND_BLOCK_X,
+    y: SECOND_BLOCK_Y,
+    w: SECOND_BLOCK_W,
     h: SECOND_BLOCK_H,
-    color: 0x2ecc71,
-    radius: BLOCK_RADIUS,
+    color: 0x000000,
+    radius: 0,
   },
   secondFrameInner: {
-    x: SCREEN_PADDING_X + BLOCK_BORDER,
-    y: SECOND_BLOCK_Y + BLOCK_BORDER,
-    w: CONTENT_WIDTH - BLOCK_BORDER * 2,
-    h: SECOND_BLOCK_H - BLOCK_BORDER * 2,
+    x: SECOND_BLOCK_X,
+    y: SECOND_BLOCK_Y,
+    w: SECOND_BLOCK_W,
+    h: SECOND_BLOCK_H,
     color: 0x000000,
-    radius: INNER_RADIUS,
+    radius: 0,
   },
   secondCountdownMin: {
     text: "--",
-    x: SECOND_START_X,
+    x: SECOND_BLOCK_X,
     y: SECOND_ROW_Y,
-    w: SECOND_MIN_W,
+    w: SECOND_BLOCK_W,
     h: SECOND_ROW_H,
     color: 0xd0d0d0,
-    text_size: px(40),
-    align_h: hmUI.align.RIGHT,
-    align_v: hmUI.align.BOTTOM,
+    text_size: px(34),
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
   },
   secondCountdownMinUnit: {
-    text: "分",
-    x: SECOND_START_X + SECOND_MIN_W + SECOND_PAD_NUM_UNIT,
+    text: "•ª",
+    x: SECOND_BLOCK_X,
     y: SECOND_ROW_Y,
-    w: SECOND_MIN_UNIT_W,
-    h: SECOND_ROW_H,
-    color: 0xd0d0d0,
-    text_size: px(20),
-    align_h: hmUI.align.LEFT,
-    align_v: hmUI.align.BOTTOM,
-  },
-  secondCountdownSec: {
-    text: "",
-    x:
-      SECOND_START_X +
-      SECOND_MIN_W +
-      SECOND_MIN_UNIT_W +
-      SECOND_PAD_NUM_UNIT +
-      SECOND_PAD_UNIT_SEC,
-    y: SECOND_ROW_Y,
-    w: SECOND_SEC_W,
-    h: SECOND_ROW_H,
-    color: 0xd0d0d0,
-    text_size: px(32),
-    align_h: hmUI.align.RIGHT,
-    align_v: hmUI.align.BOTTOM,
-  },
-  secondCountdownSecUnit: {
-    text: "",
-    x:
-      SECOND_START_X +
-      SECOND_MIN_W +
-      SECOND_MIN_UNIT_W +
-      SECOND_SEC_W +
-      SECOND_PAD_NUM_UNIT +
-      SECOND_PAD_UNIT_SEC,
-    y: SECOND_ROW_Y,
-    w: SECOND_SEC_UNIT_W,
+    w: SECOND_BLOCK_W,
     h: SECOND_ROW_H,
     color: 0xd0d0d0,
     text_size: px(18),
-    align_h: hmUI.align.LEFT,
-    align_v: hmUI.align.BOTTOM,
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
+  },
+  secondCountdownSec: {
+    text: "",
+    x: SECOND_BLOCK_X,
+    y: SECOND_ROW_Y,
+    w: 0,
+    h: SECOND_ROW_H,
+    color: 0xd0d0d0,
+    text_size: px(32),
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
+  },
+  secondCountdownSecUnit: {
+    text: "",
+    x: SECOND_BLOCK_X,
+    y: SECOND_ROW_Y,
+    w: 0,
+    h: SECOND_ROW_H,
+    color: 0xd0d0d0,
+    text_size: px(18),
+    align_h: hmUI.align.CENTER_H,
+    align_v: hmUI.align.CENTER_V,
   },
   secondLabel: {
     text: "",
-    x: SCREEN_PADDING_X,
+    x: SECOND_BLOCK_X,
     y: SECOND_LABEL_Y,
-    w: CONTENT_WIDTH,
+    w: SECOND_BLOCK_W,
     h: SECOND_LABEL_H,
     color: 0x9a9a9a,
     text_size: px(20),
     align_h: hmUI.align.CENTER_H,
     align_v: hmUI.align.CENTER_V,
+    text_style: hmUI.text_style.WRAP,
   },
   toggleButton: {
     x: SCREEN_PADDING_X,
