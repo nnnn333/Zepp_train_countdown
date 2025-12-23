@@ -1,0 +1,11 @@
+﻿day_type,hour,minute,label,direction
+weekday,6,5,快速,サンプル東
+weekday,6,35,普通,サンプル東
+weekday,7,10,快速,サンプル東
+weekday,7,40,普通,サンプル東
+weekday,8,15,快速,サンプル東
+weekday,8,45,普通,サンプル東
+holiday,7,20,普通,サンプル東
+holiday,7,50,快速,サンプル東
+holiday,8,25,普通,サンプル東
+holiday,9,5,快速,サンプル東

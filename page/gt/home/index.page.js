@@ -18,14 +18,14 @@ const SEC_UNIT_OFFSET_X = px(-4);
 
 const STATIONS = [
   {
-    id: "seta_toMaibara",
-    name: "瀬田駅  米原方面",
-    file: "data/seta_toMaibara.csv",
+    id: "sample_route_a",
+    name: "サンプル駅A 方面1",
+    file: "data/sample_route_a.csv",
   },
   {
-    id: "ritto_toKyoto",
-    name: "栗東駅  京都方面",
-    file: "data/ritto_toKyoto.csv",
+    id: "sample_route_b",
+    name: "サンプル駅B 方面2",
+    file: "data/sample_route_b.csv",
   },
 ];
 
